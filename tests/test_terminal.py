@@ -27,7 +27,8 @@ class TestTerminalSize:
     def test_immutable(self) -> None:
         """Test that TerminalSize is immutable."""
         size = TerminalSize(width=80, height=24)
-        with pytest.raises(Exception):  # FrozenInstanceError in Python 3.10+
+        from dataclasses import FrozenInstanceError
+        with pytest.raises(FrozenInstanceError):
             size.width = 100  # type: ignore
 
 

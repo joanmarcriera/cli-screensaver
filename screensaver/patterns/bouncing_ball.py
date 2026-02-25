@@ -1,6 +1,7 @@
 """Bouncing ball pattern with physics simulation."""
 
 import random
+import sys
 from dataclasses import dataclass
 
 from screensaver.base import ScreensaverBase
@@ -58,7 +59,12 @@ class Ball:
 
 
 class BouncingBallPattern(ScreensaverBase):
-    """Bouncing balls with physics and trails."""
+    """Bouncing balls with physics and trails.
+
+    This pattern simulates multiple balls with simple Newtonian physics.
+    Each ball has mass-less gravity applied to it and bounces off the
+    terminal boundaries with energy loss (damping).
+    """
 
     BALL_CHARS = ["●", "◉", "◯", "○", "◐", "◑", "◒", "◓"]
     COLORS = [
@@ -91,8 +97,7 @@ class BouncingBallPattern(ScreensaverBase):
             color_enabled: Whether to use colors.
             num_balls: Number of balls to display.
         """
-        super().__init__(terminal, fps)
-        self.color_enabled = color_enabled
+        super().__init__(terminal, fps, color_enabled)
         self.num_balls = num_balls
         self.balls: list[Ball] = []
 
@@ -124,7 +129,7 @@ class BouncingBallPattern(ScreensaverBase):
         # Clear screen by drawing spaces
         for y in range(size.height):
             self.terminal.move_cursor(0, y)
-            self.terminal.terminal.write(" " * size.width)
+            sys.stdout.write(" " * size.width)
 
         # Draw trails
         for ball in self.balls:

@@ -3,7 +3,6 @@
 import os
 import sys
 import time
-from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
@@ -11,7 +10,7 @@ from typing import Any
 
 # Platform-specific imports
 if os.name == "nt":  # Windows
-    import msvcrt
+    pass
 else:  # Unix-like (Linux, macOS)
     import select
     import termios
@@ -157,9 +156,29 @@ class TerminalManager:
             True if a key is available to read, False otherwise.
         """
         if os.name == "nt":
-            return msvcrt.kbhit()
+            import msvcrt
+            return bool(msvcrt.kbhit())  # type: ignore
         else:
             return select.select([sys.stdin], [], [], 0)[0] != []
+
+    def read_key(self) -> str | None:
+        """Read a single key press without blocking.
+
+        Returns:
+            The key pressed as a string, or None if no key was pressed.
+        """
+        if not self.key_pressed():
+            return None
+
+        if os.name == "nt":
+            import msvcrt
+            char = msvcrt.getch()  # type: ignore
+            try:
+                return char.decode("utf-8")  # type: ignore
+            except (UnicodeDecodeError, AttributeError):
+                return str(char)
+        else:
+            return sys.stdin.read(1)
 
     @contextmanager
     def managed_screen(self) -> Any:
@@ -192,7 +211,7 @@ class FrameRateController:
             raise ValueError("FPS must be positive")
         self.target_fps = target_fps
         self.frame_time = 1.0 / target_fps
-        self._last_frame_time = 0.0
+        self._last_frame_time = time.time()
 
     def wait(self) -> None:
         """Wait to maintain target frame rate."""

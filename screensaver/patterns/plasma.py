@@ -30,8 +30,7 @@ class PlasmaPattern(ScreensaverBase):
             fps: Target frames per second.
             color_enabled: Whether to use colors.
         """
-        super().__init__(terminal, fps)
-        self.color_enabled = color_enabled
+        super().__init__(terminal, fps, color_enabled)
         self.time = 0.0
 
     def initialize(self) -> None:
@@ -43,14 +42,21 @@ class PlasmaPattern(ScreensaverBase):
         self.time += 0.05
 
     def _calculate_plasma_value(self, x: float, y: float) -> float:
-        """Calculate plasma value at given coordinates.
+        """Calculate plasma value at given coordinates using wave interference.
+
+        This method combines four different sine waves to create a complex,
+        non-repeating interference pattern:
+        1. A horizontal wave based on X and time.
+        2. A vertical wave based on Y and time.
+        3. A diagonal wave based on X, Y, and time.
+        4. A radial wave based on the distance from the origin and time.
 
         Args:
             x: X coordinate (normalized 0-1).
             y: Y coordinate (normalized 0-1).
 
         Returns:
-            Plasma value between 0 and 1.
+            Plasma value between 0 and 1, where 0.5 is the neutral point.
         """
         # Multiple sine waves create interference patterns
         value = 0.0
@@ -59,7 +65,7 @@ class PlasmaPattern(ScreensaverBase):
         value += math.sin((x + y) * 10.0 + self.time)
         value += math.sin(math.sqrt(x * x + y * y) * 10.0 + self.time)
 
-        # Normalize to 0-1 range
+        # Normalize from [-4, 4] to [0, 1] range
         return (value + 4.0) / 8.0
 
     def render(self) -> None:

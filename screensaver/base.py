@@ -11,15 +11,19 @@ from screensaver.terminal import FrameRateController, TerminalManager, TerminalS
 class ScreensaverBase(ABC):
     """Abstract base class for screensaver patterns."""
 
-    def __init__(self, terminal: TerminalManager, fps: int = 30) -> None:
+    def __init__(
+        self, terminal: TerminalManager, fps: int = 30, color_enabled: bool = True
+    ) -> None:
         """Initialize the screensaver.
 
         Args:
             terminal: Terminal manager instance.
             fps: Target frames per second.
+            color_enabled: Whether to use colors.
         """
         self.terminal = terminal
         self.frame_controller = FrameRateController(target_fps=fps)
+        self.color_enabled = color_enabled
         self._running = False
         self._frame_count = 0
         self._size: TerminalSize | None = None
@@ -59,7 +63,7 @@ class ScreensaverBase(ABC):
         """
         pass
 
-    def cleanup(self) -> None:
+    def cleanup(self) -> None:  # noqa: B027
         """Clean up resources.
 
         Called when the screensaver is stopping. Override if needed.
@@ -73,13 +77,17 @@ class ScreensaverBase(ABC):
         """
         self.refresh_size()
 
-    def run(self) -> None:
+    def run(self) -> str | None:
         """Run the screensaver main loop.
 
         Handles initialization, frame timing, input detection, and cleanup.
+
+        Returns:
+            Reason for stopping ('quit' or 'next') or None.
         """
         self._running = True
         self._setup_signal_handlers()
+        stop_reason = None
 
         try:
             with self.terminal.managed_screen():
@@ -88,7 +96,12 @@ class ScreensaverBase(ABC):
 
                 while self._running:
                     # Check for keyboard input
-                    if self.terminal.key_pressed():
+                    key = self.terminal.read_key()
+                    if key:
+                        if key.lower() == "n":
+                            stop_reason = "next"
+                        else:
+                            stop_reason = "quit"
                         break
 
                     # Update and render frame
@@ -109,6 +122,8 @@ class ScreensaverBase(ABC):
         finally:
             self._running = False
             self.cleanup()
+
+        return stop_reason
 
     def stop(self) -> None:
         """Stop the screensaver."""
@@ -175,4 +190,21 @@ class ScreensaverConfig:
         return (
             f"ScreensaverConfig(fps={self.fps}, pattern={self.pattern!r}, "
             f"color_enabled={self.color_enabled}, random_pattern={self.random_pattern})"
+        )
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "ScreensaverConfig":
+        """Create configuration from a dictionary.
+
+        Args:
+            data: Dictionary containing configuration values.
+
+        Returns:
+            New ScreensaverConfig instance.
+        """
+        return cls(
+            fps=data.get("fps", 30),
+            pattern=data.get("pattern"),
+            color_enabled=data.get("color_enabled", True),
+            random_pattern=data.get("random_pattern", False),
         )

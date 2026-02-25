@@ -25,7 +25,12 @@ class Star:
 
 
 class StarfieldPattern(ScreensaverBase):
-    """3D starfield screensaver with stars flying towards the viewer."""
+    """3D starfield screensaver with stars flying towards the viewer.
+
+    This pattern creates a sense of depth by projecting 3D star coordinates
+    onto the 2D terminal grid. Stars appear to originate from the center
+    and accelerate towards the edges of the screen.
+    """
 
     def __init__(
         self,
@@ -44,15 +49,13 @@ class StarfieldPattern(ScreensaverBase):
             num_stars: Number of stars to display.
             speed: Speed of star movement.
         """
-        super().__init__(terminal, fps)
-        self.color_enabled = color_enabled
+        super().__init__(terminal, fps, color_enabled)
         self.num_stars = num_stars
         self.speed = speed
         self.stars: list[Star] = []
 
     def initialize(self) -> None:
         """Initialize stars."""
-        size = self.size
         self.stars = []
 
         for _ in range(self.num_stars):

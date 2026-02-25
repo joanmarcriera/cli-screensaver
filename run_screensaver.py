@@ -8,7 +8,7 @@ from pathlib import Path
 project_dir = Path(__file__).parent
 sys.path.insert(0, str(project_dir))
 
-from screensaver.main import main
+from screensaver.main import main  # noqa: E402
 
 if __name__ == "__main__":
     main()

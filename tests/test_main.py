@@ -97,7 +97,7 @@ class TestCreateScreensaver:
         screensaver = create_screensaver(terminal, config)
 
         assert hasattr(screensaver, "color_enabled")
-        assert screensaver.color_enabled is False  # type: ignore
+        assert screensaver.color_enabled is False
 
     def test_create_with_invalid_pattern(self) -> None:
         """Test that creating screensaver with invalid pattern raises error."""
@@ -117,14 +117,14 @@ class TestPatternsRegistry:
 
     def test_all_patterns_registered(self) -> None:
         """Test that all expected patterns are registered."""
-        expected_patterns = {"matrix", "starfield", "bouncing", "plasma"}
+        expected_patterns = {"matrix", "starfield", "bouncing", "plasma", "conway", "rain"}
         assert set(PATTERNS.keys()) == expected_patterns
 
     def test_pattern_classes_are_valid(self) -> None:
         """Test that all pattern classes can be instantiated."""
         terminal = TerminalManager()
 
-        for pattern_name, pattern_class in PATTERNS.items():
+        for _pattern_name, pattern_class in PATTERNS.items():
             # Should be able to instantiate each pattern
             screensaver = pattern_class(terminal, fps=30, color_enabled=True)
             assert screensaver is not None
