@@ -12,7 +12,7 @@ class MatrixColumn:
     """Represents a single column of falling characters."""
 
     x: int
-    y: int
+    y: float
     speed: float
     length: int
     chars: list[str]
@@ -25,9 +25,14 @@ class MatrixColumn:
 
 
 class MatrixPattern(ScreensaverBase):
-    """Matrix-style falling green characters screensaver."""
+    """Matrix-style falling green characters screensaver.
 
-    # Characters used in the matrix effect
+    This pattern emulates the "digital rain" effect from The Matrix films.
+    It uses a combination of Katakana characters and numbers to create
+    the iconic look, with columns falling at different speeds.
+    """
+
+    # Characters used in the matrix effect (Katakana and digits)
     MATRIX_CHARS = list("ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789")
 
     def __init__(
@@ -40,8 +45,7 @@ class MatrixPattern(ScreensaverBase):
             fps: Target frames per second.
             color_enabled: Whether to use colors.
         """
-        super().__init__(terminal, fps)
-        self.color_enabled = color_enabled
+        super().__init__(terminal, fps, color_enabled)
         self.columns: list[MatrixColumn] = []
 
     def initialize(self) -> None:

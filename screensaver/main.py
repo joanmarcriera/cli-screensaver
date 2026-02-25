@@ -1,15 +1,19 @@
 """Main entry point for the terminal screensaver application."""
 
 import argparse
+import json
 import random
 import sys
-from typing import NoReturn
+from pathlib import Path
+from typing import Any, NoReturn
 
 from screensaver.base import ScreensaverBase, ScreensaverConfig
 from screensaver.patterns import (
     BouncingBallPattern,
+    ConwayPattern,
     MatrixPattern,
     PlasmaPattern,
+    RainPattern,
     StarfieldPattern,
 )
 from screensaver.terminal import TerminalManager
@@ -20,6 +24,8 @@ PATTERNS: dict[str, type[ScreensaverBase]] = {
     "starfield": StarfieldPattern,
     "bouncing": BouncingBallPattern,
     "plasma": PlasmaPattern,
+    "conway": ConwayPattern,
+    "rain": RainPattern,
 }
 
 
@@ -39,6 +45,8 @@ Available Patterns:
   starfield   - 3D starfield with stars flying towards viewer
   bouncing    - Bouncing balls with physics and trails
   plasma      - Animated plasma effect with colorful waves
+  conway      - Conway's Game of Life simulation
+  rain        - Realistic rain with splashes
 
 Examples:
   screensaver                    # Random pattern at 30 FPS
@@ -89,12 +97,16 @@ Examples:
 
 def list_patterns() -> None:
     """Print available patterns with descriptions."""
-    print("Available Screensaver Patterns:")
+    print("\033[1mAvailable Screensaver Patterns:\033[0m")
     print()
-    print("  matrix      - Matrix-style falling green characters")
-    print("  starfield   - 3D starfield with depth effect")
-    print("  bouncing    - Physics-based bouncing balls with trails")
-    print("  plasma      - Animated plasma waves with colors")
+    print("  \033[32mmatrix\033[0m      - Matrix-style falling green characters")
+    print("  \033[32mstarfield\033[0m   - 3D starfield with depth effect")
+    print("  \033[32mbouncing\033[0m    - Physics-based bouncing balls with trails")
+    print("  \033[32mplasma\033[0m      - Animated plasma waves with colors")
+    print("  \033[32mconway\033[0m      - Conway's Game of Life simulation")
+    print("  \033[32mrain\033[0m        - Realistic rain with splashes")
+    print()
+    print("To run a specific pattern, use: \033[1mscreensaver -p <name>\033[0m")
     print()
 
 
@@ -163,19 +175,41 @@ def run_screensaver(config: ScreensaverConfig) -> None:
     validate_config(config)
 
     terminal = TerminalManager()
+    pattern_names = list(PATTERNS.keys())
 
-    try:
-        screensaver = create_screensaver(terminal, config)
-        screensaver.run()
-    except OSError as e:
-        print(f"Terminal error: {e}", file=sys.stderr)
-        raise
-    except KeyboardInterrupt:
-        # Graceful exit
-        pass
-    except Exception as e:
-        print(f"Unexpected error: {e}", file=sys.stderr)
-        raise
+    while True:
+        try:
+            screensaver = create_screensaver(terminal, config)
+            reason = screensaver.run()
+
+            if reason == "next":
+                # Determine current pattern name to find next one
+                current_pattern = config.pattern
+                if current_pattern is None:
+                    for name, cls in PATTERNS.items():
+                        if isinstance(screensaver, cls):
+                            current_pattern = name
+                            break
+
+                if current_pattern in pattern_names:
+                    idx = pattern_names.index(current_pattern)
+                    next_idx = (idx + 1) % len(pattern_names)
+                    config.pattern = pattern_names[next_idx]
+                else:
+                    config.pattern = pattern_names[0]
+
+                config.random_pattern = False
+                continue
+
+            break
+        except OSError as e:
+            print(f"Terminal error: {e}", file=sys.stderr)
+            raise
+        except KeyboardInterrupt:
+            break
+        except Exception as e:
+            print(f"Unexpected error: {e}", file=sys.stderr)
+            raise
 
 
 def main() -> NoReturn:
@@ -188,13 +222,39 @@ def main() -> NoReturn:
         list_patterns()
         sys.exit(0)
 
-    # Create configuration from arguments
-    config = ScreensaverConfig(
-        fps=args.fps,
-        pattern=args.pattern,
-        color_enabled=not args.no_color,
-        random_pattern=args.pattern is None,
-    )
+    # Load configuration from file if it exists
+    config_path = Path.home() / ".config" / "screensaver" / "config.json"
+    file_data: dict[str, Any] = {}
+    if config_path.exists():
+        try:
+            with config_path.open() as f:
+                file_data = json.load(f)
+        except Exception as e:
+            print(f"Warning: Failed to load config from {config_path}: {e}", file=sys.stderr)
+
+    # Create configuration from file data
+    config = ScreensaverConfig.from_dict(file_data)
+
+    # Override with CLI arguments if provided
+    if args.pattern:
+        config.pattern = args.pattern
+        config.random_pattern = False
+
+    # Check if FPS was explicitly provided via CLI
+    fps_provided = False
+    for arg in sys.argv:
+        if arg.startswith("--fps") or arg == "--fps":
+            fps_provided = True
+            break
+    if fps_provided:
+        config.fps = args.fps
+
+    if args.no_color:
+        config.color_enabled = False
+
+    # If no pattern specified anywhere, use random
+    if config.pattern is None and not config.random_pattern:
+        config.random_pattern = True
 
     try:
         run_screensaver(config)

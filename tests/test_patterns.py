@@ -1,6 +1,5 @@
 """Tests for screensaver patterns."""
 
-import pytest
 
 from screensaver.patterns import (
     BouncingBallPattern,
@@ -255,7 +254,6 @@ class TestPatternResizing:
         pattern = MatrixPattern(terminal)
         pattern.initialize()
 
-        initial_column_count = len(pattern.columns)
         pattern.on_resize()
         resized_column_count = len(pattern.columns)
 
